@@ -58,7 +58,7 @@ CHIP for Arastta is an Arastta 1.6.x payment gateway module written in PHP. It r
 - reached by: P3, P1 (if admin routes are reachable without permission)
 - input: admin POST settings fields, `token`, `page`, gateway settings, install/uninstall route requests, report query rows.
 - invariants:
-  - I1 Admin settings changes and install/uninstall actions require the Arastta `modify` permission for `extension/payment` (the route permission checked by Arastta core during install/uninstall). Enforced: `ControllerPaymentChip::validate`, `install`, `uninstall`.
+  - I1 Admin settings changes require the Arastta `modify` permission for `payment/chip`; install/uninstall actions require `modify` on `extension/payment` (the route permission checked by Arastta core during install/uninstall). Enforced: `ControllerPaymentChip::validate`, `install`, `uninstall`.
   - I2 The CHIP API client sends the secret key only in the Authorization header and verifies TLS certificates. Enforced: `ModelPaymentChip::call`, `request`.
   - I3 Admin output and report rows are escaped for their HTML context, and report queries use bounded pagination. Enforced: `getReport`, templates.
 - sinks: Arastta settings save, CHIP public-key fetch, `chip_report` table creation/drop/query, admin HTML output, admin redirects.

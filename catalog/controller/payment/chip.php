@@ -19,9 +19,13 @@ class ControllerPaymentChip extends Controller {
         $data['button_continue_action'] = $this->url->link('payment/chip/create_purchase', '', 'SSL');
 
         /**
-         * if there is any other chip session data, clear it
+         * Clear stale CHIP session data for a different order, but keep it for this order so pending-purchase reuse can work.
          */
-        unset($this->session->data['chip']);
+        if (!isset($this->session->data['chip']['reference'])
+            || !isset($this->session->data['order_id'])
+            || (string) $this->session->data['chip']['reference'] !== (string) $this->session->data['order_id']) {
+            unset($this->session->data['chip']);
+        }
 
         if (file_exists(DIR_TEMPLATE . $this->config->get('config_template') . '/template/payment/chip.tpl')) {
             return $this->load->view($this->config->get('config_template') . '/template/payment/chip.tpl', $data);
@@ -367,7 +371,7 @@ class ControllerPaymentChip extends Controller {
             }
 
             $this->session->data['error'] = $this->language->get('invalid_redirect');
-            $this->response->redirect($this->url->link('checkout/failure', '', 'SSL'));
+            $this->response->redirect($this->url->link('checkout/checkout', '', 'SSL'));
             return;
         }
 
@@ -413,16 +417,8 @@ class ControllerPaymentChip extends Controller {
         $purchase = $this->model_payment_chip->get_purchase($purchase_id);
 
         if (!$this->purchase_matches_order($purchase, $order_id)
-            || !in_array($purchase['status'], array('cancelled', 'canceled'), true)) {
+            || !in_array($purchase['status'], array('created', 'sent', 'viewed', 'error', 'overdue', 'cancelled', 'canceled'), true)) {
             $this->response->redirect($this->url->link('checkout/cart', '', 'SSL'));
-            return;
-        }
-
-        $order_info = $this->model_checkout_order->getOrder($order_id);
-
-        if (!empty($order_info['order_id'])
-            && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
-            $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
             return;
         }
 
@@ -433,6 +429,14 @@ class ControllerPaymentChip extends Controller {
         $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
+
+        if (!empty($order_info['order_id'])
+            && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
+            $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+            $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
+            return;
+        }
+
         if ($order_info['order_status_id'] != $this->config->get('chip_canceled_order_status_id')) {
             $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_canceled_order_status_id'), $this->language->get('payment_canceled') . ' ' . sprintf($this->language->get('chip_invoice_url'), $purchase_id), true);
         }
@@ -462,16 +466,8 @@ class ControllerPaymentChip extends Controller {
         $purchase = $this->model_payment_chip->get_purchase($purchase_id);
 
         if (!$this->purchase_matches_order($purchase, $order_id)
-            || !in_array($purchase['status'], array('failed', 'error', 'cancelled', 'canceled', 'expired'), true)) {
+            || !in_array($purchase['status'], array('failed', 'error', 'blocked', 'cancelled', 'canceled', 'expired'), true)) {
             $this->response->redirect($this->url->link('checkout/checkout', '', 'SSL'));
-            return;
-        }
-
-        $order_info = $this->model_checkout_order->getOrder($order_id);
-
-        if (!empty($order_info['order_id'])
-            && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
-            $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
             return;
         }
 
@@ -482,6 +478,14 @@ class ControllerPaymentChip extends Controller {
         $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
+
+        if (!empty($order_info['order_id'])
+            && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
+            $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+            $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
+            return;
+        }
+
         if ($order_info['order_status_id'] != $this->config->get('chip_failed_order_status_id')) {
             $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_failed_order_status_id'), $this->language->get('payment_failed') . ' ' . sprintf($this->language->get('chip_invoice_url'), $purchase_id), true);
         }
