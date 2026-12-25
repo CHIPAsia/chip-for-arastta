@@ -449,11 +449,23 @@ class ControllerPaymentChip extends Controller {
     }
 
     public function install() {
+        if (!$this->user->hasPermission('modify', 'payment/chip')) {
+            $this->session->data['error'] = $this->language->get('error_permission');
+            $this->response->redirect($this->url->link('extension/payment', 'token=' . $this->session->data['token'], 'SSL'));
+            return;
+        }
+
         $this->load->model('payment/chip');
         $this->model_payment_chip->install();
     }
 
     public function uninstall() {
+        if (!$this->user->hasPermission('modify', 'payment/chip')) {
+            $this->session->data['error'] = $this->language->get('error_permission');
+            $this->response->redirect($this->url->link('extension/payment', 'token=' . $this->session->data['token'], 'SSL'));
+            return;
+        }
+
         $this->load->model('payment/chip');
         $this->model_payment_chip->uninstall();
     }

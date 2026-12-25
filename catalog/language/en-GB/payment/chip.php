@@ -16,6 +16,7 @@ $_['button_continue'] = 'Continue';
 // Error
 $_['pending_myr_setup'] = 'CHIP requires MYR currency to be set-up.';
 $_['convert_to_processing_disabled'] = 'CHIP convert to processing option are disabled.';
+$_['error_purchase_rate_limit'] = 'Too many payment attempts. Please wait a few minutes and try again.';
 
 // Order history
 $_['payment_canceled'] = 'Payment Canceled.';

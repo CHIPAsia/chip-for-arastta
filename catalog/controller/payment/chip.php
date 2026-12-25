@@ -13,7 +13,7 @@ class ControllerPaymentChip extends Controller {
         $data['text_instruction'] = $this->language->get('text_instruction');
 
         $data['chip_allow_instruction'] = $this->config->get('chip_allow_instruction');
-        $data['chip_instruction'] = nl2br($this->config->get('chip_instruction_' . $this->config->get('config_language_id')));
+        $data['chip_instruction'] = nl2br(htmlspecialchars((string) $this->config->get('chip_instruction_' . $this->config->get('config_language_id')), ENT_QUOTES, 'UTF-8'));
 
         $data['button_continue'] = $this->language->get('button_continue');
         $data['button_continue_action'] = $this->url->link('payment/chip/create_purchase', '', 'SSL');
@@ -42,6 +42,34 @@ class ControllerPaymentChip extends Controller {
 
         $order_info = $this->model_checkout_order->getOrder($this->session->data['order_id']);
         $products = $this->model_checkout_order->getOrderProducts($this->session->data['order_id']);
+
+        $now  = time();
+        $rate = isset($this->session->data['chip_purchase_rate']) && is_array($this->session->data['chip_purchase_rate'])
+            ? $this->session->data['chip_purchase_rate']
+            : array('window' => $now, 'count' => 0);
+
+        if ($now - (int) $rate['window'] > 600) {
+            $rate = array('window' => $now, 'count' => 0);
+        }
+
+        if ((int) $rate['count'] >= 5) {
+            $this->session->data['error'] = $this->language->get('error_purchase_rate_limit');
+            $this->response->redirect($this->url->link('checkout/checkout', '', 'SSL'));
+            return;
+        }
+
+        $rate['count'] = (int) $rate['count'] + 1;
+        $this->session->data['chip_purchase_rate'] = $rate;
+
+        $existing_report = $this->model_payment_chip->getReportByOrderId($this->session->data['order_id']);
+
+        if ($existing_report
+            && in_array($existing_report['status'], array('pending', 'created'), true)
+            && isset($this->session->data['chip']['checkout_url'], $this->session->data['chip']['id'])
+            && (string) $this->session->data['chip']['id'] === (string) $existing_report['chip_id']) {
+            $this->response->redirect($this->session->data['chip']['checkout_url']);
+            return;
+        }
 
         /* Reject if MYR currency is not set up */
 
@@ -238,6 +266,7 @@ class ControllerPaymentChip extends Controller {
 
     public function success_callback() {
         $this->load->model('checkout/order');
+        $this->load->model('payment/chip');
         $this->language->load('payment/chip');
 
         $public_key = $this->config->get('chip_general_public_key');
@@ -257,29 +286,41 @@ class ControllerPaymentChip extends Controller {
 
         $purchase = json_decode($purchase_json, true);
 
-        if ($purchase['status'] != 'paid') {
+        if (!is_array($purchase) || !isset($purchase['status'], $purchase['id'], $purchase['reference'])) {
             exit;
         }
 
-        $purchase_id = $purchase['id'];
+        if ('paid' !== $purchase['status']) {
+            exit;
+        }
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$purchase_id', 15);");
+        $purchase_id = (string) $purchase['id'];
+        $order_id    = $purchase['reference'];
 
-        $order_info = $this->model_checkout_order->getOrder($purchase['reference']);
+        if (!$this->purchase_matches_order($purchase, $order_id)) {
+            $this->response->addHeader($this->request->server['SERVER_PROTOCOL'] . '/1.1 403 Forbidden');
+            exit;
+        }
+
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', $purchase_id);
+
+        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
+
+        $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_paid_order_status_id')) {
-            $this->model_checkout_order->addOrderHistory($purchase['reference'], $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_successful') . ' ' . sprintf($this->language->get('chip_receipt_url'), $purchase_id), true);
-            $this->model_checkout_order->addOrderHistory($purchase['reference'], $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_method') . strtoupper($purchase['transaction_data']['payment_method']));
+            $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_successful') . ' ' . sprintf($this->language->get('chip_receipt_url'), $purchase_id), true);
+            $payment_method = isset($purchase['transaction_data']['payment_method']) ? $purchase['transaction_data']['payment_method'] : '';
+            $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_method') . strtoupper((string) $payment_method));
 
-            if ($purchase['is_test'] == true) {
-                $this->model_checkout_order->addOrderHistory($purchase['reference'], $this->config->get('chip_paid_order_status_id'), $this->language->get('test_mode_disclaimer'));
+            if (isset($purchase['is_test']) && $purchase['is_test'] == true) {
+                $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('test_mode_disclaimer'));
             }
         }
 
         // Update chip_report status to paid
-        $this->load->model('payment/chip');
         $this->model_payment_chip->updateReportStatus($purchase_id, 'paid');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$purchase_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
 
         exit;
     }
@@ -300,7 +341,7 @@ class ControllerPaymentChip extends Controller {
         $this->model_payment_chip->set_keys($this->config->get('chip_secret_key'), '');
         $purchase = $this->model_payment_chip->get_purchase($purchase_id);
 
-        if (!array_key_exists('id', $purchase)) {
+        if (!is_array($purchase) || !array_key_exists('id', $purchase)) {
             $this->session->data['error'] = print_r($purchase, true);
 
             if ($this->config->get('chip_debug')) {
@@ -308,22 +349,26 @@ class ControllerPaymentChip extends Controller {
             }
 
             $this->response->redirect($this->session->data['chip']['checkout_url'] . 'receipt/');
+            return;
         }
 
-        if ($purchase['status'] != 'paid') {
+        if ('paid' !== $purchase['status'] || !$this->purchase_matches_order($purchase, $order_id)) {
             exit;
         }
 
         unset($this->session->data['chip']);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$purchase_id', 15);");
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+
+        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_paid_order_status_id')) {
             $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_successful') . ' ' . sprintf($this->language->get('chip_receipt_url'), $purchase_id), true);
-            $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_method') . strtoupper($purchase['transaction_data']['payment_method']));
+            $payment_method = isset($purchase['transaction_data']['payment_method']) ? $purchase['transaction_data']['payment_method'] : '';
+            $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('payment_method') . strtoupper((string) $payment_method));
 
-            if ($purchase['is_test'] == true) {
+            if (isset($purchase['is_test']) && $purchase['is_test'] == true) {
                 $this->model_checkout_order->addOrderHistory($order_id, $this->config->get('chip_paid_order_status_id'), $this->language->get('test_mode_disclaimer'));
             }
         }
@@ -331,7 +376,7 @@ class ControllerPaymentChip extends Controller {
         // Update chip_report status to paid
         $this->model_payment_chip->updateReportStatus($purchase_id, 'paid');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$purchase_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
     }
@@ -347,10 +392,22 @@ class ControllerPaymentChip extends Controller {
         $order_id = $this->session->data['chip']['reference'];
 
         $this->load->model('checkout/order');
+        $this->load->model('payment/chip');
+        $this->model_payment_chip->set_keys($this->config->get('chip_secret_key'), '');
+
+        $purchase = $this->model_payment_chip->get_purchase($purchase_id);
+
+        if (!$this->purchase_matches_order($purchase, $order_id)
+            || !in_array($purchase['status'], array('cancelled', 'canceled'), true)) {
+            $this->response->redirect($this->url->link('checkout/cart', '', 'SSL'));
+            return;
+        }
 
         unset($this->session->data['chip']);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$purchase_id', 15);");
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+
+        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_canceled_order_status_id')) {
@@ -358,10 +415,9 @@ class ControllerPaymentChip extends Controller {
         }
 
         // Update chip_report status to canceled
-        $this->load->model('payment/chip');
         $this->model_payment_chip->updateReportStatus($purchase_id, 'canceled');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$purchase_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/failure', '', 'SSL'));
     }
@@ -377,10 +433,22 @@ class ControllerPaymentChip extends Controller {
         $order_id = $this->session->data['chip']['reference'];
 
         $this->load->model('checkout/order');
+        $this->load->model('payment/chip');
+        $this->model_payment_chip->set_keys($this->config->get('chip_secret_key'), '');
+
+        $purchase = $this->model_payment_chip->get_purchase($purchase_id);
+
+        if (!$this->purchase_matches_order($purchase, $order_id)
+            || !in_array($purchase['status'], array('failed', 'cancelled', 'canceled', 'expired'), true)) {
+            $this->response->redirect($this->url->link('checkout/checkout', '', 'SSL'));
+            return;
+        }
 
         unset($this->session->data['chip']);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$purchase_id', 15);");
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+
+        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_failed_order_status_id')) {
@@ -388,12 +456,71 @@ class ControllerPaymentChip extends Controller {
         }
 
         // Update chip_report status to failed
-        $this->load->model('payment/chip');
         $this->model_payment_chip->updateReportStatus($purchase_id, 'failed');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$purchase_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/failure', '', 'SSL'));
+    }
+
+    private function get_expected_myr_amount($order_info) {
+        $total = $order_info['total'];
+
+        if ($this->config->get('config_currency') != 'MYR') {
+            $total = $this->currency->convert($total, $this->config->get('config_currency'), 'MYR');
+        }
+
+        return (int) round($total * 100);
+    }
+
+    private function purchase_matches_order($purchase, $order_id) {
+        if (!is_array($purchase) || !isset($purchase['id'], $purchase['reference'], $purchase['status'])) {
+            return false;
+        }
+
+        if ((string) $purchase['reference'] !== (string) $order_id) {
+            return false;
+        }
+
+        $order_info = $this->model_checkout_order->getOrder($order_id);
+
+        if (empty($order_info['order_id'])) {
+            return false;
+        }
+
+        $amount = null;
+
+        if (isset($purchase['purchase']['total'])) {
+            $amount = $purchase['purchase']['total'];
+        } elseif (isset($purchase['amount'])) {
+            $amount = $purchase['amount'];
+        }
+
+        if (null === $amount || (int) $amount !== $this->get_expected_myr_amount($order_info)) {
+            return false;
+        }
+
+        $currency = isset($purchase['purchase']['currency'])
+            ? $purchase['purchase']['currency']
+            : (isset($purchase['currency']) ? $purchase['currency'] : null);
+
+        if (null !== $currency && 'MYR' !== (string) $currency) {
+            return false;
+        }
+
+        $brand_id = isset($purchase['brand_id']) ? $purchase['brand_id'] : null;
+
+        if (null !== $brand_id && (string) $brand_id !== (string) $this->config->get('chip_brand_id')) {
+            return false;
+        }
+
+        $report = $this->model_payment_chip->getReportByOrderId($order_id);
+
+        if (!$report || !isset($report['chip_id']) || !hash_equals((string) $report['chip_id'], (string) $purchase['id'])) {
+            return false;
+        }
+
+        return true;
     }
 
     public function confirm() {

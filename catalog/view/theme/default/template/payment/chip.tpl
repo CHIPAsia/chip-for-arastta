@@ -6,6 +6,6 @@
 <?php } ?>
 <div class="buttons">
     <div class="pull-right">
-        <a href="<?php echo $button_continue_action; ?>" id="button-chip-continue" class="btn btn-primary"><?php echo $button_continue; ?></a>
+        <a href="<?php echo htmlspecialchars((string) $button_continue_action, ENT_QUOTES, 'UTF-8'); ?>" id="button-chip-continue" class="btn btn-primary"><?php echo $button_continue; ?></a>
     </div>
 </div>

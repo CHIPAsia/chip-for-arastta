@@ -1,4 +1,4 @@
-<?php echo $header; ?><?php echo $column_left; ?>
+<?php echo $header; ?><?php echo $column_left; ?><?php $esc = function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }; ?>
 <div id="content">
     <div class="page-header">
         <div class="container-fluid">
@@ -41,10 +41,10 @@
                                 <label class="col-sm-2 control-label" for="input-payment-name-<?php echo $language['language_id']; ?>"><span data-toggle="tooltip" title="<?php echo $help_payment_name; ?>"><?php echo $entry_payment_name; ?></span></label>
                                 <div class="col-sm-10">
                                     <div class="input-group"><span class="input-group-addon"><img src="view/image/flags/<?php echo $language['image']; ?>" title="<?php echo $language['name']; ?>" /></span>
-                                        <input type="text" name="chip_payment_name_<?php echo $language['language_id']; ?>" placeholder="<?php echo $entry_payment_name; ?>" id="input-payment-name-<?php echo $language['language_id']; ?>" class="form-control" value="<?php echo isset(${'chip_payment_name_' . $language['language_id']}) ? ${'chip_payment_name_' . $language['language_id']} : $text_title; ?>">
+                                        <input type="text" name="chip_payment_name_<?php echo $language['language_id']; ?>" placeholder="<?php echo $entry_payment_name; ?>" id="input-payment-name-<?php echo $language['language_id']; ?>" class="form-control" value="<?php echo $esc(isset(${'chip_payment_name_' . $language['language_id']}) ? ${'chip_payment_name_' . $language['language_id']} : $text_title); ?>">
                                     </div>
                                     <?php if (${'error_payment_name_' . $language['language_id']}) { ?>
-                                    <div class="text-danger"><?php echo ${'error_payment_name_' . $language['language_id']}; ?></div>
+                                    <div class="text-danger"><?php echo $esc(${'error_payment_name_' . $language['language_id']}); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
@@ -52,18 +52,18 @@
                             <div class="form-group required">
                                 <label class="col-sm-2 control-label" for="input-secret-key"><span data-toggle="tooltip" title="<?php echo $help_secret_key; ?>"><?php echo $entry_secret_key; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" name="chip_secret_key" value="<?php echo $chip_secret_key; ?>" placeholder="<?php echo $entry_secret_key; ?>" id="input-secret-key" class="form-control" />
+                                    <input type="text" name="chip_secret_key" value="<?php echo $esc($chip_secret_key); ?>" placeholder="<?php echo $entry_secret_key; ?>" id="input-secret-key" class="form-control" />
                                     <?php if ($error_secret_key) { ?>
-                                    <div class="text-danger"><?php echo $error_secret_key; ?></div>
+                                    <div class="text-danger"><?php echo $esc($error_secret_key); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
                             <div class="form-group required">
                                 <label class="col-sm-2 control-label" for="input-brand-id"><span data-toggle="tooltip" title="<?php echo $help_brand_id; ?>"><?php echo $entry_brand_id; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" name="chip_brand_id" value="<?php echo $chip_brand_id; ?>" placeholder="<?php echo $entry_brand_id; ?>" id="input-brand-id" class="form-control" />
+                                    <input type="text" name="chip_brand_id" value="<?php echo $esc($chip_brand_id); ?>" placeholder="<?php echo $entry_brand_id; ?>" id="input-brand-id" class="form-control" />
                                     <?php if ($error_brand_id) { ?>
-                                    <div class="text-danger"><?php echo $error_brand_id; ?></div>
+                                    <div class="text-danger"><?php echo $esc($error_brand_id); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
@@ -78,16 +78,16 @@
                             <div class="form-group">
                                 <label class="col-sm-2 control-label"><span data-toggle="tooltip" title="<?php echo $help_public_key; ?>"><?php echo $entry_public_key; ?></span></label>
                                 <div class="col-sm-10">
-                                    <textarea name="chip_public_key" cols="80" rows="10" placeholder="<?php echo $entry_public_key; ?>" id="input-public-key" class="form-control"><?php echo $chip_public_key; ?></textarea>
+                                    <textarea name="chip_public_key" cols="80" rows="10" placeholder="<?php echo $entry_public_key; ?>" id="input-public-key" class="form-control"><?php echo $esc($chip_public_key); ?></textarea>
                                     <?php if ($error_public_key) { ?>
-                                    <div class="text-danger"><?php echo $error_public_key; ?></div>
+                                    <div class="text-danger"><?php echo $esc($error_public_key); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-2 control-label"><span data-toggle="tooltip" title="<?php echo $help_general_public_key; ?>"><?php echo $entry_general_public_key; ?></span></label>
                                 <div class="col-sm-10">
-                                    <textarea name="chip_general_public_key" cols="80" rows="10" placeholder="<?php echo $entry_general_public_key; ?>" id="input-general-public-key" class="form-control" readonly><?php echo $chip_general_public_key; ?></textarea>
+                                    <textarea name="chip_general_public_key" cols="80" rows="10" placeholder="<?php echo $entry_general_public_key; ?>" id="input-general-public-key" class="form-control" readonly><?php echo $esc($chip_general_public_key); ?></textarea>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -181,16 +181,16 @@
                             <div class="form-group required">
                                 <label class="col-sm-2 control-label" for="input-due-strict-timing"><span data-toggle="tooltip" title="<?php echo $help_due_strict_timing; ?>"><?php echo $entry_due_strict_timing; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="number" name="chip_due_strict_timing" value="<?php echo $chip_due_strict_timing; ?>" placeholder="<?php echo $entry_due_strict_timing; ?>" id="input-due-strict-timing" class="form-control" />
+                                    <input type="number" name="chip_due_strict_timing" value="<?php echo $esc($chip_due_strict_timing); ?>" placeholder="<?php echo $entry_due_strict_timing; ?>" id="input-due-strict-timing" class="form-control" />
                                     <?php if ($error_due_strict_timing) { ?>
-                                    <div class="text-danger"><?php echo $error_due_strict_timing; ?></div>
+                                    <div class="text-danger"><?php echo $esc($error_due_strict_timing); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-2 control-label" for="input-total"><span data-toggle="tooltip" title="<?php echo $help_total; ?>"><?php echo $entry_total; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" name="chip_total" value="<?php echo $chip_total; ?>" placeholder="<?php echo $entry_total; ?>" id="input-total" class="form-control" />
+                                    <input type="text" name="chip_total" value="<?php echo $esc($chip_total); ?>" placeholder="<?php echo $entry_total; ?>" id="input-total" class="form-control" />
                                 </div>
                             </div>
                             <div class="form-group">
@@ -267,7 +267,7 @@
                             <div class="form-group">
                                 <label class="col-sm-2 control-label" for="input-sort-order"><span data-toggle="tooltip" title="<?php echo $help_sort_order; ?>"><?php echo $entry_sort_order; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" name="chip_sort_order" value="<?php echo $chip_sort_order; ?>" placeholder="<?php echo $entry_sort_order; ?>" id="input-sort-order" class="form-control" />
+                                    <input type="text" name="chip_sort_order" value="<?php echo $esc($chip_sort_order); ?>" placeholder="<?php echo $entry_sort_order; ?>" id="input-sort-order" class="form-control" />
                                 </div>
                             </div>
                         </div>
@@ -372,10 +372,10 @@
                                 <label class="col-sm-2 control-label" for="input-instruction-<?php echo $language['language_id']; ?>"><span data-toggle="tooltip" title="<?php echo $help_instruction; ?>"><?php echo $entry_instruction; ?></span></label>
                                 <div class="col-sm-10">
                                     <div class="input-group"><span class="input-group-addon"><img src="view/image/flags/<?php echo $language['image']; ?>" title="<?php echo $language['name']; ?>" /></span>
-                                        <textarea cols="80" rows="10" name="chip_instruction_<?php echo $language['language_id']; ?>" placeholder="<?php echo $entry_instruction; ?>" id="input-instruction-<?php echo $language['language_id']; ?>" class="form-control"><?php echo isset(${'chip_instruction_' . $language['language_id']}) ? ${'chip_instruction_' . $language['language_id']} : ''; ?></textarea>
+                                        <textarea cols="80" rows="10" name="chip_instruction_<?php echo $language['language_id']; ?>" placeholder="<?php echo $entry_instruction; ?>" id="input-instruction-<?php echo $language['language_id']; ?>" class="form-control"><?php echo $esc(isset(${'chip_instruction_' . $language['language_id']}) ? ${'chip_instruction_' . $language['language_id']} : ''); ?></textarea>
                                     </div>
                                     <?php if (${'error_instruction_' . $language['language_id']}) { ?>
-                                    <div class="text-danger"><?php echo ${'error_instruction_' . $language['language_id']}; ?></div>
+                                    <div class="text-danger"><?php echo $esc(${'error_instruction_' . $language['language_id']}); ?></div>
                                     <?php } ?>
                                 </div>
                             </div>
