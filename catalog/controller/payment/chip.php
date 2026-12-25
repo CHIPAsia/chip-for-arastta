@@ -315,9 +315,9 @@ class ControllerPaymentChip extends Controller {
             exit;
         }
 
-        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', $purchase_id);
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $order_id);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
+        $this->db->query("SELECT GET_LOCK('chip_order_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_paid_order_status_id')) {
@@ -333,7 +333,7 @@ class ControllerPaymentChip extends Controller {
         // Update chip_report status to paid
         $this->model_payment_chip->updateReportStatus($purchase_id, 'paid');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
 
         exit;
     }
@@ -377,9 +377,9 @@ class ControllerPaymentChip extends Controller {
 
         unset($this->session->data['chip']);
 
-        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $order_id);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
+        $this->db->query("SELECT GET_LOCK('chip_order_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
         if ($order_info['order_status_id'] != $this->config->get('chip_paid_order_status_id')) {
@@ -395,7 +395,7 @@ class ControllerPaymentChip extends Controller {
         // Update chip_report status to paid
         $this->model_payment_chip->updateReportStatus($purchase_id, 'paid');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
     }
@@ -424,15 +424,15 @@ class ControllerPaymentChip extends Controller {
 
         unset($this->session->data['chip']);
 
-        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $order_id);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
+        $this->db->query("SELECT GET_LOCK('chip_order_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
 
         if (!empty($order_info['order_id'])
             && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
-            $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+            $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
             $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
             return;
         }
@@ -444,7 +444,7 @@ class ControllerPaymentChip extends Controller {
         // Update chip_report status to canceled
         $this->model_payment_chip->updateReportStatus($purchase_id, 'canceled');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/failure', '', 'SSL'));
     }
@@ -473,15 +473,15 @@ class ControllerPaymentChip extends Controller {
 
         unset($this->session->data['chip']);
 
-        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $purchase_id);
+        $lock_id = preg_replace('/[^A-Za-z0-9_]/', '', (string) $order_id);
 
-        $this->db->query("SELECT GET_LOCK('chip_payment_$lock_id', 15);");
+        $this->db->query("SELECT GET_LOCK('chip_order_$lock_id', 15);");
 
         $order_info = $this->model_checkout_order->getOrder($order_id);
 
         if (!empty($order_info['order_id'])
             && ($order_info['order_status_id'] == $this->config->get('chip_paid_order_status_id') || $this->model_payment_chip->hasPaidReport($order_id))) {
-            $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+            $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
             $this->response->redirect($this->url->link('checkout/success', '', 'SSL'));
             return;
         }
@@ -493,7 +493,7 @@ class ControllerPaymentChip extends Controller {
         // Update chip_report status to failed
         $this->model_payment_chip->updateReportStatus($purchase_id, 'failed');
 
-        $this->db->query("SELECT RELEASE_LOCK('chip_payment_$lock_id');");
+        $this->db->query("SELECT RELEASE_LOCK('chip_order_$lock_id');");
 
         $this->response->redirect($this->url->link('checkout/failure', '', 'SSL'));
     }
