@@ -2,6 +2,8 @@
 
 CHIP payment gateway module for [Arastta eCommerce](https://arastta.org) 1.6.x.
 
+Current version: **1.0.1**
+
 Accept payments via FPX, FPX B2B1, Mastercard, Maestro, Visa, Atome, GrabPay, Maybank QR, ShopeePay, Touch 'n Go, DuitNow QR and Crypto Coin through [CHIP Collect](https://www.chip-in.asia).
 
 ## Features
