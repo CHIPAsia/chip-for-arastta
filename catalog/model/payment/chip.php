@@ -84,6 +84,22 @@ class ModelPaymentChip extends Model {
         return null;
     }
 
+    public function getReportByChipId($chip_id) {
+        $query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "chip_report` WHERE `chip_id` = '" . $this->db->escape($chip_id) . "' ORDER BY `date_added` DESC LIMIT 1");
+
+        if ($query->num_rows) {
+            return $query->row;
+        }
+
+        return null;
+    }
+
+    public function hasPaidReport($order_id) {
+        $query = $this->db->query("SELECT `chip_report_id` FROM `" . DB_PREFIX . "chip_report` WHERE `order_id` = " . (int)$order_id . " AND `status` = 'paid' LIMIT 1");
+
+        return (bool) $query->num_rows;
+    }
+
     public function resolve_payment_method_whitelist($whitelist, $currency, $amount) {
         static $cache = array();
 
@@ -209,7 +225,8 @@ class ModelPaymentChip extends Model {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $params);
         }
 
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 1);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
         curl_setopt($ch, CURLOPT_FRESH_CONNECT, 1);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
