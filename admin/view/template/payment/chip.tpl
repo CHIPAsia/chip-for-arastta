@@ -1,4 +1,4 @@
-<?php echo $header; ?><?php echo $column_left; ?><?php $esc = function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }; ?>
+<?php echo $header; ?><?php echo $column_left; ?><?php $esc = function ($value) { return htmlspecialchars(html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8'); }; ?>
 <div id="content">
     <div class="page-header">
         <div class="container-fluid">
@@ -52,7 +52,7 @@
                             <div class="form-group required">
                                 <label class="col-sm-2 control-label" for="input-secret-key"><span data-toggle="tooltip" title="<?php echo $help_secret_key; ?>"><?php echo $entry_secret_key; ?></span></label>
                                 <div class="col-sm-10">
-                                    <input type="text" name="chip_secret_key" value="<?php echo $esc($chip_secret_key); ?>" placeholder="<?php echo $entry_secret_key; ?>" id="input-secret-key" class="form-control" />
+                                    <input type="password" name="chip_secret_key" value="<?php echo $esc($chip_secret_key); ?>" placeholder="<?php echo $entry_secret_key; ?>" id="input-secret-key" class="form-control" />
                                     <?php if ($error_secret_key) { ?>
                                     <div class="text-danger"><?php echo $esc($error_secret_key); ?></div>
                                     <?php } ?>

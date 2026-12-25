@@ -449,7 +449,9 @@ class ControllerPaymentChip extends Controller {
     }
 
     public function install() {
-        if (!$this->user->hasPermission('modify', 'payment/chip')) {
+        $this->load->language('payment/chip');
+
+        if (!$this->user->hasPermission('modify', 'extension/payment')) {
             $this->session->data['error'] = $this->language->get('error_permission');
             $this->response->redirect($this->url->link('extension/payment', 'token=' . $this->session->data['token'], 'SSL'));
             return;
@@ -460,7 +462,9 @@ class ControllerPaymentChip extends Controller {
     }
 
     public function uninstall() {
-        if (!$this->user->hasPermission('modify', 'payment/chip')) {
+        $this->load->language('payment/chip');
+
+        if (!$this->user->hasPermission('modify', 'extension/payment')) {
             $this->session->data['error'] = $this->language->get('error_permission');
             $this->response->redirect($this->url->link('extension/payment', 'token=' . $this->session->data['token'], 'SSL'));
             return;

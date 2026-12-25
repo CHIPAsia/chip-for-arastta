@@ -39,7 +39,7 @@ CHIP for Arastta is an Arastta 1.6.x payment gateway module written in PHP. It r
 - input: Arastta checkout session (`order_id`, `payment_method`, `chip` session data), order/customer/product fields, configured currency and gateway settings, payment-method whitelist, CHIP API purchase response.
 - invariants:
   - I1 A CHIP purchase is created only for the shopper's current order and payment method, using the session order totals and configured CHIP credentials. Enforced: `ControllerPaymentChip::create_purchase`, `ModelPaymentChip::create_purchase`.
-  - I2 Checkout requires MYR (or an explicitly enabled MYR conversion), resolves the configured whitelist, and throttles/reuses purchases for one session order. Enforced: `create_purchase`, `resolve_payment_method_whitelist`, `getReportByOrderId`.
+  - I2 Checkout requires MYR (or an explicitly enabled MYR conversion), resolves the configured whitelist, and throttles (session-only, five attempts per ten minutes) and reuses an existing pending purchase only while the session still holds its checkout URL and the amount matches. Enforced: `create_purchase`, `resolve_payment_method_whitelist`, `getReportByOrderId`.
   - I3 Outbound CHIP API requests verify TLS certificates and send the secret key only in the Authorization Bearer header. Enforced: `ModelPaymentChip::call`, `request`.
 - sinks: CHIP API purchase creation/status lookup, `chip_report` insert, session purchase state, browser redirect to `checkout_url`.
 
@@ -49,7 +49,7 @@ CHIP for Arastta is an Arastta 1.6.x payment gateway module written in PHP. It r
 - input: raw `php://input` JSON, `HTTP_X_SIGNATURE`, stored CHIP general public key, route parameters, and `session->data['chip']` purchase/order values.
 - invariants:
   - I1 `success_callback` verifies `X-Signature` against the stored CHIP public key with RSA-SHA256 before updating an order (and only processes a verified `paid` purchase). Enforced: `ControllerPaymentChip::success_callback`.
-  - I2 Callback and redirect handlers bind the CHIP purchase to the store order by reference, purchase id, amount, currency, brand, and `chip_report` row before changing order status or report status. Enforced: `purchase_matches_order`, `success_callback`, `success_redirect`, `cancel_redirect`, `failure_redirect`.
+  - I2 Callback and redirect handlers bind the CHIP purchase to the store order by reference, purchase id against that purchase's `chip_report` row, and stored MYR amount; currency, brand, and test mode are checked when present. Enforced: `purchase_matches_order`, `success_callback`, `success_redirect`, `cancel_redirect`, `failure_redirect`.
   - I3 Browser redirect handlers require the shopper's session purchase state and verify the purchase status through the CHIP API before completion/cancel/failure changes. Enforced: `success_redirect`, `cancel_redirect`, `failure_redirect`.
 - sinks: order history/status writes, `chip_report` status updates, session unset, redirect to checkout success/failure, lock acquisition/release.
 
@@ -58,7 +58,7 @@ CHIP for Arastta is an Arastta 1.6.x payment gateway module written in PHP. It r
 - reached by: P3, P1 (if admin routes are reachable without permission)
 - input: admin POST settings fields, `token`, `page`, gateway settings, install/uninstall route requests, report query rows.
 - invariants:
-  - I1 Admin settings changes and install/uninstall actions require the Arastta `modify` permission for `payment/chip`. Enforced: `ControllerPaymentChip::validate`, `install`, `uninstall`.
+  - I1 Admin settings changes and install/uninstall actions require the Arastta `modify` permission for `extension/payment` (the route permission checked by Arastta core during install/uninstall). Enforced: `ControllerPaymentChip::validate`, `install`, `uninstall`.
   - I2 The CHIP API client sends the secret key only in the Authorization header and verifies TLS certificates. Enforced: `ModelPaymentChip::call`, `request`.
   - I3 Admin output and report rows are escaped for their HTML context, and report queries use bounded pagination. Enforced: `getReport`, templates.
 - sinks: Arastta settings save, CHIP public-key fetch, `chip_report` table creation/drop/query, admin HTML output, admin redirects.

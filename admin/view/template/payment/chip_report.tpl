@@ -1,3 +1,4 @@
+<?php $esc = function ($value) { return htmlspecialchars(html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8'); }; ?>
 <div class="table-responsive">
     <table class="table table-bordered table-hover">
         <thead>
@@ -14,12 +15,12 @@
             <?php if ($reports) { ?>
             <?php foreach ($reports as $report) { ?>
             <tr>
-                <td class="text-left"><a href="<?php echo $report['order']; ?>" target="_blank"><?php echo $report['order_id']; ?></a></td>
-                <td class="text-left"><?php echo $report['chip_id']; ?></td>
-                <td class="text-left"><?php echo $report['status']; ?></td>
-                <td class="text-left"><?php echo $report['amount']; ?></td>
-                <td class="text-left"><?php echo $report['environment_type']; ?></td>
-                <td class="text-left"><?php echo $report['date_added']; ?></td>
+                <td class="text-left"><a href="<?php echo $esc($report['order']); ?>" target="_blank"><?php echo $esc($report['order_id']); ?></a></td>
+                <td class="text-left"><?php echo $esc($report['chip_id']); ?></td>
+                <td class="text-left"><?php echo $esc($report['status']); ?></td>
+                <td class="text-left"><?php echo $esc($report['amount']); ?></td>
+                <td class="text-left"><?php echo $esc($report['environment_type']); ?></td>
+                <td class="text-left"><?php echo $esc($report['date_added']); ?></td>
             </tr>
             <?php } ?>
             <?php } else { ?>
