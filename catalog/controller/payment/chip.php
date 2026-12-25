@@ -107,7 +107,7 @@ class ControllerPaymentChip extends Controller {
             'success_redirect' => $this->url->link('payment/chip/success_redirect', '', 'SSL'),
             'failure_redirect' => $this->url->link('checkout/checkout', '', 'SSL'),
             'cancel_redirect'  => $this->url->link('checkout/cart', '', 'SSL'),
-            'creator_agent'    => 'ARASTTA: 1.0.0',
+            'creator_agent'    => 'ARASTTA: 1.0.1',
             'reference'        => $this->session->data['order_id'],
             'platform'         => 'arastta',
             'send_receipt'     => $this->config->get('chip_purchase_send_receipt'),
